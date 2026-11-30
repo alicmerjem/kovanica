@@ -1,0 +1,50 @@
+### Register
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "adela@kovanica.ba",
+  "password": "supersecret123",
+  "firstName": "Adela",
+  "lastName": "Test"
+}
+
+### Register same email again (expect 409)
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "ADELA@kovanica.ba",
+  "password": "supersecret123",
+  "firstName": "Adela",
+  "lastName": "Test"
+}
+
+### Register invalid data (expect 400)
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "short",
+  "firstName": "",
+  "lastName": "Test"
+}
+
+### Login
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "adela@kovanica.ba",
+  "password": "supersecret123"
+}
+
+### Login wrong password (expect 401)
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "adela@kovanica.ba",
+  "password": "wrongpassword"
+}
