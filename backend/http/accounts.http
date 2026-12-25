@@ -1,0 +1,83 @@
+### Login (sets token)
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "adela@kovanica.ba",
+  "password": "supersecret123"
+}
+
+> {%
+    client.global.set("token", response.body.accessToken);
+%}
+
+### Open BAM account
+POST http://localhost:8080/api/v1/accounts
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "currency": "BAM"
+}
+
+> {%
+    client.global.set("accountId", response.body.id);
+%}
+
+### Open EUR account
+POST http://localhost:8080/api/v1/accounts
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "currency": "EUR"
+}
+
+### Invalid currency (expect 400)
+POST http://localhost:8080/api/v1/accounts
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "currency": "GBP"
+}
+
+### List my accounts
+GET http://localhost:8080/api/v1/accounts
+Authorization: Bearer {{token}}
+
+### Get my BAM account
+GET http://localhost:8080/api/v1/accounts/{{accountId}}
+Authorization: Bearer {{token}}
+
+### Non-existent account (expect 404)
+GET http://localhost:8080/api/v1/accounts/999999
+Authorization: Bearer {{token}}
+
+### Register a second user
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "intruder@kovanica.ba",
+  "password": "supersecret123",
+  "firstName": "Eve",
+  "lastName": "Intruder"
+}
+
+### Login as second user
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "intruder@kovanica.ba",
+  "password": "supersecret123"
+}
+
+> {%
+    client.global.set("intruderToken", response.body.accessToken);
+%}
+
+### Second user tries to read first user's account (expect 404)
+GET http://localhost:8080/api/v1/accounts/{{accountId}}
+Authorization: Bearer {{intruderToken}}

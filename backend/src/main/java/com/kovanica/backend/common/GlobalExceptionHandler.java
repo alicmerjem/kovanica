@@ -1,5 +1,6 @@
 package com.kovanica.backend.common;
 
+import com.kovanica.backend.account.AccountNotFoundException;
 import com.kovanica.backend.auth.EmailAlreadyTakenException;
 import com.kovanica.backend.auth.InvalidCredentialsException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,6 +41,11 @@ public class GlobalExceptionHandler {
         problem.setProperty("errors", errors);
 
         return problem;
+    }
+
+    @ExceptionHandler(AccountNotFoundException.class)
+    ProblemDetail handleAccountNotFound(AccountNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Account not found", ex.getMessage());
     }
 
     private ProblemDetail problem(HttpStatus status, String title, String detail) {
