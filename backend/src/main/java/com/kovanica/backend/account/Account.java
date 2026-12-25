@@ -51,4 +51,31 @@ public class Account {
     void onCreate() {
         createdAt = Instant.now();
     }
+
+    public void credit(BigDecimal amount) {
+        requirePositive(amount);
+        requireActive();
+        balance = balance.add(amount);
+    }
+
+    public void debit(BigDecimal amount) {
+        requirePositive(amount);
+        requireActive();
+        if (balance.compareTo(amount) < 0) {
+            throw new InsufficientFundsException(id);
+        }
+        balance = balance.subtract(amount);
+    }
+
+    public void requireActive() {
+        if (status != AccountStatus.ACTIVE) {
+            throw new AccountNotActiveException(id);
+        }
+    }
+
+    public static void requirePositive(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Amount must be positive");
+        }
+    }
 }

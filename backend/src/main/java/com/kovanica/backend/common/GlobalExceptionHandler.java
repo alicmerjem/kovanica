@@ -1,8 +1,11 @@
 package com.kovanica.backend.common;
 
+import com.kovanica.backend.account.AccountNotActiveException;
 import com.kovanica.backend.account.AccountNotFoundException;
+import com.kovanica.backend.account.InsufficientFundsException;
 import com.kovanica.backend.auth.EmailAlreadyTakenException;
 import com.kovanica.backend.auth.InvalidCredentialsException;
+import com.kovanica.backend.transaction.TransferRejectedException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -46,6 +49,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccountNotFoundException.class)
     ProblemDetail handleAccountNotFound(AccountNotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "Account not found", ex.getMessage());
+    }
+
+    @ExceptionHandler(InsufficientFundsException.class)
+    ProblemDetail handleInsufficientFunds(InsufficientFundsException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Insufficient funds", ex.getMessage());
+    }
+
+    @ExceptionHandler(AccountNotActiveException.class)
+    ProblemDetail handleAccountNotActive(AccountNotActiveException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Account not active", ex.getMessage());
+    }
+
+    @ExceptionHandler(TransferRejectedException.class)
+    ProblemDetail handleTransferRejected(TransferRejectedException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Transfer rejected", ex.getMessage());
     }
 
     private ProblemDetail problem(HttpStatus status, String title, String detail) {

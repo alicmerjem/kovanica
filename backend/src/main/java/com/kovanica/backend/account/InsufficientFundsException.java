@@ -1,4 +1,7 @@
 package com.kovanica.backend.account;
 
-public class InsufficientFundsException {
+public class InsufficientFundsException extends RuntimeException {
+    public InsufficientFundsException(Long accountId) {
+        super("Insufficient funds on account: " + accountId);
+    }
 }

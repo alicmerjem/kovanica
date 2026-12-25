@@ -1,0 +1,88 @@
+### Login
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "adela@kovanica.ba",
+  "password": "supersecret123"
+}
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### Open account A (BAM)
+POST http://localhost:8080/api/v1/accounts
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "currency": "BAM" }
+
+> {% client.global.set("accountA", response.body.id); %}
+
+### Open account B (BAM)
+POST http://localhost:8080/api/v1/accounts
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "currency": "BAM" }
+
+> {% client.global.set("accountBNumber", response.body.accountNumber); %}
+
+### Deposit 1000 KM into A
+POST http://localhost:8080/api/v1/accounts/{{accountA}}/deposits
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "amount": 1000.00 }
+
+### Transfer 250 KM from A to B
+POST http://localhost:8080/api/v1/transfers
+Content-Type: application/json
+Authorization: Bearer {{token}}
+Idempotency-Key: transfer-{{accountA}}
+
+{
+  "fromAccountId": {{accountA}},
+  "toAccountNumber": "{{accountBNumber}}",
+  "amount": 250.00,
+  "description": "Rent share"
+}
+
+### Same transfer again, same key (expect same id, no new money moved)
+POST http://localhost:8080/api/v1/transfers
+Content-Type: application/json
+Authorization: Bearer {{token}}
+Idempotency-Key: transfer-{{accountA}}
+
+{
+  "fromAccountId": {{accountA}},
+  "toAccountNumber": "{{accountBNumber}}",
+  "amount": 250.00,
+  "description": "Rent share"
+}
+
+### Too much money (expect 422)
+POST http://localhost:8080/api/v1/transfers
+Content-Type: application/json
+Authorization: Bearer {{token}}
+Idempotency-Key: too-much-{{accountA}}
+
+{
+  "fromAccountId": {{accountA}},
+  "toAccountNumber": "{{accountBNumber}}",
+  "amount": 5000.00
+}
+
+### Missing Idempotency-Key (expect 400)
+POST http://localhost:8080/api/v1/transfers
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "fromAccountId": {{accountA}},
+  "toAccountNumber": "{{accountBNumber}}",
+  "amount": 10.00
+}
+
+### Check balances (A = 750, B = 250)
+GET http://localhost:8080/api/v1/accounts
+Authorization: Bearer {{token}}
