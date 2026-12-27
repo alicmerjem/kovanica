@@ -43,6 +43,16 @@ public class Transaction {
     @Column(length = 140)
     private String description;
 
+    @Column(name = "converted_amount", precision = 19, scale = 4)
+    private BigDecimal convertedAmount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "converted_currency", length = 3)
+    private Currency convertedCurrency;
+
+    @Column(name = "exchange_rate", precision = 19, scale = 8)
+    private BigDecimal exchangeRate;
+
     @Column(name = "idempotency_key", unique = true, length = 64)
     private String idempotencyKey;
 
@@ -65,6 +75,7 @@ public class Transaction {
     }
 
     public static Transaction transfer(Account from, Account to, BigDecimal amount,
+                                       BigDecimal convertedAmount, BigDecimal exchangeRate,
                                        String description, String idempotencyKey) {
         Transaction transaction = new Transaction();
         transaction.type = TransactionType.TRANSFER;
@@ -74,6 +85,12 @@ public class Transaction {
         transaction.currency = from.getCurrency();
         transaction.description = description;
         transaction.idempotencyKey = idempotencyKey;
+
+        if (from.getCurrency() != to.getCurrency()) {
+            transaction.convertedAmount = convertedAmount;
+            transaction.convertedCurrency = to.getCurrency();
+            transaction.exchangeRate = exchangeRate;
+        }
         return transaction;
     }
 }

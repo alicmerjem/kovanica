@@ -3,12 +3,16 @@ package com.kovanica.backend.transaction;
 import com.kovanica.backend.account.Account;
 import com.kovanica.backend.account.AccountNotFoundException;
 import com.kovanica.backend.account.AccountRepository;
+import com.kovanica.backend.account.Currency;
+import com.kovanica.backend.exchange.ExchangeRateService;
 import com.kovanica.backend.transaction.dto.DepositRequest;
 import com.kovanica.backend.transaction.dto.TransactionResponse;
 import com.kovanica.backend.transaction.dto.TransferRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Optional;
 
 @Service
@@ -16,11 +20,14 @@ public class TransferService {
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final ExchangeRateService exchangeRateService;
 
     public TransferService(AccountRepository accountRepository,
-                           TransactionRepository transactionRepository) {
+                           TransactionRepository transactionRepository,
+                           ExchangeRateService exchangeRateService) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.exchangeRateService = exchangeRateService;
     }
 
     @Transactional
@@ -48,6 +55,18 @@ public class TransferService {
             throw new TransferRejectedException("You can't transfer to the same account");
         }
 
+        // Fetch the exchange rate BEFORE locking: never wait on the network while holding row locks
+        Currency fromCurrency = accountRepository.findCurrencyById(fromId)
+                .orElseThrow(() -> new AccountNotFoundException(fromId));
+        Currency toCurrency = accountRepository.findCurrencyById(toId)
+                .orElseThrow(() -> new AccountNotFoundException(toId));
+        BigDecimal rate = exchangeRateService.getRate(fromCurrency, toCurrency);
+        BigDecimal convertedAmount = request.amount().multiply(rate).setScale(2, RoundingMode.HALF_EVEN);
+
+        if (convertedAmount.signum() <= 0) {
+            throw new TransferRejectedException("Amount is too small to convert");
+        }
+
         // Always lock the lower id first, so two opposite transfers can't deadlock
         Account first = lock(Math.min(fromId, toId));
         Account second = lock(Math.max(fromId, toId));
@@ -57,15 +76,12 @@ public class TransferService {
         if (!from.getOwner().getId().equals(userId)) {
             throw new AccountNotFoundException(fromId);
         }
-        if (from.getCurrency() != to.getCurrency()) {
-            throw new TransferRejectedException("Both accounts must use the same currency");
-        }
 
         from.debit(request.amount());
-        to.credit(request.amount());
+        to.credit(convertedAmount);
 
         Transaction transfer = Transaction.transfer(
-                from, to, request.amount(), request.description(), idempotencyKey);
+                from, to, request.amount(), convertedAmount, rate, request.description(), idempotencyKey);
 
         return TransactionResponse.from(transactionRepository.save(transfer));
     }

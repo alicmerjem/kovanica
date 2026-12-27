@@ -5,6 +5,7 @@ import com.kovanica.backend.account.AccountNotFoundException;
 import com.kovanica.backend.account.InsufficientFundsException;
 import com.kovanica.backend.auth.EmailAlreadyTakenException;
 import com.kovanica.backend.auth.InvalidCredentialsException;
+import com.kovanica.backend.exchange.ExchangeRateUnavailableException;
 import com.kovanica.backend.transaction.TransferRejectedException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -64,6 +65,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TransferRejectedException.class)
     ProblemDetail handleTransferRejected(TransferRejectedException ex) {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Transfer rejected", ex.getMessage());
+    }
+
+    @ExceptionHandler(ExchangeRateUnavailableException.class)
+    ProblemDetail handleExchangeRateUnavailable(ExchangeRateUnavailableException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Exchange rate unavailable", "Currency conversion is temporarily unavailable. Try again later.");
     }
 
     private ProblemDetail problem(HttpStatus status, String title, String detail) {

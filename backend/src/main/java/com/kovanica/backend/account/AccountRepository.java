@@ -25,4 +25,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Query("select a.id from Account a where a.accountNumber = :accountNumber")
     Optional<Long> findIdByAccountNumber(@Param("accountNumber") String accountNumber);
 
+    @Query("select a.currency from Account a where a.id = :id")
+    Optional<Currency> findCurrencyById(@Param("id") Long id);
+
 }

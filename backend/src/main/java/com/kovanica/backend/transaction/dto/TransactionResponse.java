@@ -14,6 +14,9 @@ public record TransactionResponse(Long id,
                                   Long toAccountId,
                                   BigDecimal amount,
                                   Currency currency,
+                                  BigDecimal convertedAmount,
+                                  Currency convertedCurrency,
+                                  BigDecimal exchangeRate,
                                   String description,
                                   Instant createdAt) {
     public static TransactionResponse from(Transaction transaction) {
@@ -24,6 +27,9 @@ public record TransactionResponse(Long id,
                 transaction.getToAccount().getId(),
                 transaction.getAmount(),
                 transaction.getCurrency(),
+                transaction.getConvertedAmount(),
+                transaction.getConvertedCurrency(),
+                transaction.getExchangeRate(),
                 transaction.getDescription(),
                 transaction.getCreatedAt()
         );
