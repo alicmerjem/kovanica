@@ -108,3 +108,11 @@ Idempotency-Key: fx-{{accountA}}
   "amount": 100.00,
   "description": "Savings in euros"
 }
+
+### History of account A (all)
+GET http://localhost:8080/api/v1/accounts/{{accountA}}/transactions
+Authorization: Bearer {{token}}
+
+### History of account A, only transfers, first page of 2
+GET http://localhost:8080/api/v1/accounts/{{accountA}}/transactions?type=TRANSFER&size=2
+Authorization: Bearer {{token}}
